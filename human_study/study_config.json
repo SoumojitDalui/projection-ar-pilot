@@ -1,0 +1,38 @@
+{
+ "projector": [1920, 1080],
+ "rows": 2,
+ "cols": 3,
+ "wall_rect": [30, 30, 1890, 880],
+ "panel_gap": 30,
+ "panel_margin": 22,
+ "cells": [3, 4],
+ "cell_gap": 30,
+ "local_strip_h": 64,
+ "legend_rect": [360, 930, 1560, 1020],
+ "label_grey": 150,
+ "arrow_grey": 170,
+
+ "lighting": "dark",
+ "carriers": ["grey", "colour"],
+ "colormap": "viridis",
+ "e1_scale": "common",
+ "e1_min_span": 8.0,
+
+ "layouts": {
+  "A": ["white", "red", "yellow", "blue", "pine", "green"],
+  "B": ["green", "pine", "blue", "yellow", "red", "white"],
+  "W": ["white", "white", "white", "white", "white", "white"]
+ },
+ "material_class": {"white": "easy", "pine": "medium", "yellow": "medium", "blue": "medium",
+                    "red": "hard", "green": "hard"},
+ "virtual_white": "white",
+ "virtual_materials": {"pine": ["white", -0.3]},
+
+ "values": {"low": [12, 44], "high": [56, 88]},
+ "targets_per_material": 2,
+ "repeat_per_material": 1,
+ "control_per_panel": 2,
+ "practice": 4,
+ "compare": {"pairs_per_block": 9, "equal_share": 0.34, "differences": [10, 20]},
+ "iti_ms": 400
+}

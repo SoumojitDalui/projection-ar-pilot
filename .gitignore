@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+# sessions hold participants' answers: they stay on the lab PC and are never committed
+human_study/sessions/
+human_study/sheet/
+# tables computed from the wall models (made again when needed)
+human_study/walls/*.npz.*.npz
+human_study/walls/alignment_*.png
+human_study/start_stdout.txt
