@@ -2,7 +2,7 @@
 
     python human_study\\study_build.py --single --participant 1 [--virtual] [--materials white blue red green]
         the pilot: one material at a time (study_config_single.json, walls\\wall_M_<material>[_virtual].npz)
-        --colour-block      add the optional 12 Viridis questions at the end
+        the session ends with 12 Viridis questions (config "colour_block"); --no-colour-block leaves them out
         --with-comparisons  add the development test "which of two marked cells is higher"
     python human_study\\study_build.py --participant 1 --layout A [--virtual] [--out human_study\\sessions\\P01]
         the first design: six materials on one wall (study_config.json)
@@ -93,7 +93,8 @@ def main():
     ap.add_argument("--mini", help="single-poster check: path of a wall_S_<name>.npz (study_wall.py single)")
     ap.add_argument("--only", choices=["grey", "colour"], help="with --mini: one kind of heat map only")
     ap.add_argument("--materials", nargs="+", help="with --single: use only these materials of the config, in this order")
-    ap.add_argument("--colour-block", action="store_true", help="with --single: add the optional Viridis questions at the end")
+    ap.add_argument("--colour-block", action="store_true", help="with --single: add the Viridis questions at the end (the pilot's config does this by default)")
+    ap.add_argument("--no-colour-block", action="store_true", help="with --single: leave the Viridis questions out")
     ap.add_argument("--with-comparisons", action="store_true", help="with --single: add the development test (which of two cells is higher)")
     a = ap.parse_args()
     if a.single and a.config.endswith("study_config.json"):
@@ -105,7 +106,9 @@ def main():
         if unknown:
             ap.error(f"not in the config's materials: {unknown}")
         C["materials"] = list(a.materials)
-    C["with_colour_block"], C["with_comparisons"] = bool(a.colour_block), bool(a.with_comparisons)
+    on = bool(C.get("colour_block", {}).get("default", False))          # the config says whether the colour part is in
+    C["with_colour_block"] = (on or a.colour_block) and not a.no_colour_block
+    C["with_comparisons"] = bool(a.with_comparisons)
     os.makedirs(os.path.join(HERE, "sessions"), exist_ok=True)
     reg = os.path.join(HERE, "sessions", "participants.csv")       # code, number, session, time: nothing about the person
     people = list(csv.DictReader(open(reg))) if os.path.exists(reg) else []

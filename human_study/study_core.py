@@ -246,7 +246,7 @@ def outline(C, geo, names):
         cv2.putText(img, f"{p + 1}: {names[p]}", (x0 + 10, y0 + 22), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
     x0, y0, x1, y1 = geo["legend"]
     cv2.rectangle(img, (x0 - 30, y0 - 12), (x1 + 30, y1 + 12), (255, 255, 255), 2)
-    cv2.putText(img, "global legend: white strip", (x0, y0 + 30), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    cv2.putText(img, "global legend: white band", (x0, y0 + 30), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
     return img
 
 

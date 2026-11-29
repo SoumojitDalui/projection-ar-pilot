@@ -9,7 +9,7 @@ one cell. The participant types the value they think the cell shows. The study a
 - Do a surface-relative encoding and local reference marks reduce the mismatch?
 
 The projection covers about one poster, so the materials are shown one at a time. A band of white
-stays under the material and carries the global legend.
+stays above the material and carries the global legend, at the top of the projection.
 
 ## Status (29 November 2026)
 
@@ -50,7 +50,8 @@ Keys while running: **Space** starts a part, **Enter** sends an answer, **Esc** 
 
 ## The session
 
-Grey heat maps only. Six materials, 28 questions each, 168 in all, plus 3 practice questions.
+Grey heat maps on every material: six materials, 28 questions each, 168 in all, plus 3 practice
+questions. The session ends with a short colour part of 12 questions.
 
 | Part | What is on the wall | Questions |
 |---|---|---|
@@ -82,14 +83,14 @@ Grey heat maps only. Six materials, 28 questions each, 168 in all, plus 3 practi
 The order of the materials rotates with the participant number. `allocation()` in
 `study_core.py` holds these rules; the session's `design_report.md` lists them for the participant.
 
-### Options
+### The colour part and one option
 
-Both are off unless asked for when building:
-
-- `--colour-block` adds 12 questions with the Viridis colour map and the global legend, on the
-  last material. Their rows carry the part name `optional_colour`.
-- `--with-comparisons` adds a development test after every material: two cells are marked and
-  the participant picks the one with the higher value.
+- **Colour part (last part of the session).** 12 questions with the Viridis colour map and the
+  global legend, on the material that is up last. The colour map is sent unchanged. Its rows carry
+  the part name `optional_colour`, so they stay apart from the grey questions.
+  `--no-colour-block` leaves it out.
+- **`--with-comparisons`** (off by default) adds a development test after every material: two
+  cells are marked and the participant picks the one with the higher value.
 
 ## What is saved
 
@@ -136,7 +137,8 @@ The plan leaves these open. They are set in `study_config_single.json` and can b
 
 - The reduced pattern range is 15 to 85. If the target lies outside, the range is widened just
   enough to hold it.
-- The colour block uses the unchanged Viridis map and runs on the last material of the session.
+- The colour part uses the unchanged Viridis map and runs on the last material of the session.
+  The order of materials rotates, so different participants do it on different materials.
 - Each of the twelve target values is asked 14 times in a session (six materials, parts 1 and 2,
   plus repeats). People may start to recognise them.
 - If the common lightness range is too narrow to use, the builder sends the legend area's own

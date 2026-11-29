@@ -34,7 +34,7 @@ PHASE_TEXT = {
     "white_control": "Estimate the marked cell.\nOne legend at the bottom of the wall.",
     "mini": "Estimate the marked cell.\nUse the legend at the bottom.",
     "compare": "Two cells are marked.\nWhich one shows the higher value?\nPress the LEFT or RIGHT arrow key.",
-    "optional_colour": "Extra part, in colour.\nEstimate the marked cell.\nUse the colour legend at the bottom.",
+    "optional_colour": "Last part, in colour.\nEstimate the marked cell.\nUse the colour legend at the bottom.",
     "practice_compare": "A second kind of question. Practice.\n\nTwo cells are marked.\nWhich one shows the higher value?\nPress the LEFT or RIGHT arrow key.",
 }
 LOG = ["participant", "participant_code", "answered_at", "response", "error", "choice_correct", "rt_ms", "abs_error", "incident"]
@@ -75,6 +75,8 @@ class Runner(QWidget):
         self.pid = self.meta["participant"]
         self.code = self.meta.get("code") or ""               # anonymous study code (study_build.py --code auto)
         self.iti = int(self.meta["config"].get("iti_ms", 400))
+        cfg = self.meta["config"]                             # the global legend sits above or below the material
+        self.where = "top" if cfg["legend_rect"][1] < cfg["wall_rect"][1] else "bottom"
         trials = list(csv.DictReader(open(os.path.join(self.session, "trials.csv"))))
         self.cols = list(trials[0].keys())
         done = set()
@@ -107,7 +109,7 @@ class Runner(QWidget):
                             else f"EXPERIMENTER: put the material wall back (layout {t['layout']}).\n\n")
                 wall = t["layout"]
                 self.steps.append(("message", f"{swap}Part {blocks.index(int(t['block'])) + 1} of {len(blocks)}  ({kind})\n\n"
-                                   f"{PHASE_TEXT[t['phase']]}\n\nPress SPACE to start."))
+                                   f"{PHASE_TEXT[t['phase']].replace('at the bottom', 'at the ' + self.where)}\n\nPress SPACE to start."))
             self.steps.append(("trial", t))
         form = f"\n\nPlease fill in the end-of-study form.\nYour study code: {self.code}" if self.code else ""
         self.steps.append(("message", f"Finished. Thank you!{form}\n\n(Experimenter: press Esc to close.)"))
