@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 
 from PySide6.QtWidgets import QApplication, QWidget, QLabel, QLineEdit, QVBoxLayout
 from PySide6.QtGui import QPixmap, QIntValidator, QFont
-from PySide6.QtCore import Qt, QTimer, QElapsedTimer
+from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QSize
 
 DARK = "background:#000000; color:#8f8f8f;"
 PHASE_TEXT = {
@@ -58,9 +58,16 @@ class Projector(QLabel):
     def _paint(self):
         if self._pix is None:
             self.clear()
-        else:
-            self.setPixmap(self._pix.scaled(self.size(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
-                           if self._pix.size() != self.size() else self._pix)
+            return
+        # Draw in the display's REAL pixels. With Windows scaling on the projector display (29 Nov:
+        # 125 %) the window is 1536 x 864 "logical" pixels on a 1920 x 1080 projector; scaling the
+        # image to the logical size would resample it twice and soften the cells and the labels.
+        dpr = self.devicePixelRatioF()
+        want = QSize(round(self.width() * dpr), round(self.height() * dpr))
+        pix = self._pix if self._pix.size() == want else self._pix.scaled(want, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        pix = QPixmap(pix)
+        pix.setDevicePixelRatio(dpr)
+        self.setPixmap(pix)
 
     def resizeEvent(self, e):
         self._paint()
@@ -100,16 +107,23 @@ class Runner(QWidget):
             if t["block"] != last:
                 last = t["block"]
                 kind = " and ".join(sorted(kinds[t["block"]], reverse=True))
-                swap = ""
+                swap, frame = "", None
                 if one and t["layout"] != wall:
                     shown = self.meta["config"].get("material_names", {}).get(t["layout"], t["layout"])
-                    swap = f"EXPERIMENTER: put up the material  {shown.upper()}\n(the white band for the legend stays).\n\n"
+                    f = os.path.join(self.session, "align", f"{t['layout']}.png")
+                    frame = f if os.path.exists(f) else None      # the piece's edges, projected while it is put up
+                    swap = (f"EXPERIMENTER: put up the material  {shown.upper()}\n"
+                            + ("Line its edges up with the white lines on the wall.\n" if frame else "")
+                            + "Keep the wall above it free: the legend goes there.\n\n")
                 elif wall is not None and t["layout"] != wall:
                     swap = ("EXPERIMENTER: change the wall to the ALL-WHITE wall.\n\n" if t["layout"] == "W"
                             else f"EXPERIMENTER: put the material wall back (layout {t['layout']}).\n\n")
                 wall = t["layout"]
+                phase = PHASE_TEXT[t['phase']].replace('at the bottom', 'at the ' + self.where)
+                if one:
+                    phase = phase.replace("Each material now", "The material now")
                 self.steps.append(("message", f"{swap}Part {blocks.index(int(t['block'])) + 1} of {len(blocks)}  ({kind})\n\n"
-                                   f"{PHASE_TEXT[t['phase']].replace('at the bottom', 'at the ' + self.where)}\n\nPress SPACE to start."))
+                                   f"{phase}\n\nPress SPACE to start.", frame))
             self.steps.append(("trial", t))
         form = f"\n\nPlease fill in the end-of-study form.\nYour study code: {self.code}" if self.code else ""
         self.steps.append(("message", f"Finished. Thank you!{form}\n\n(Experimenter: press Esc to close.)"))
@@ -142,11 +156,11 @@ class Runner(QWidget):
     def advance(self):
         if not self.steps:
             return
-        kind, item = self.steps.pop(0)
+        kind, item, *more = self.steps.pop(0)
         self.entry.hide()
         if kind == "message":
             self.mode, self.cur = "message", None
-            self.proj.put(None)
+            self.proj.put(more[0] if more else None)          # the alignment frame while a material is put up, else black
             self.text.setText(item)
             self.setFocus()
         else:
@@ -255,6 +269,7 @@ class Runner(QWidget):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--session"); ap.add_argument("--align", action="store_true"); ap.add_argument("--layout", default="A")
+    ap.add_argument("--material", help="with --align: the alignment frame of this material (its measured edges, from walls\\wall_M_<name>.npz)")
     ap.add_argument("--config", default=os.path.join(HERE, "study_config.json"))
     ap.add_argument("--windowed", action="store_true"); ap.add_argument("--projector-screen", type=int, default=0)
     ap.add_argument("--resume", action="store_true"); ap.add_argument("--auto", action="store_true"); ap.add_argument("--snap")
@@ -277,9 +292,16 @@ def main():
         C = json.load(open(a.config))
         tmp = os.path.join(HERE, "walls", f"alignment_{a.layout}.png")
         os.makedirs(os.path.dirname(tmp), exist_ok=True)
-        cv2.imwrite(tmp, cv2.cvtColor(S.outline(C, S.geometry(C), C.get("layouts", {}).get(a.layout, [a.layout])), cv2.COLOR_RGB2BGR))
+        if a.material:
+            import numpy as np
+            meta = json.loads(str(np.load(os.path.join(HERE, "walls", f"wall_M_{a.material}.npz"))["meta"]))
+            tmp = os.path.join(HERE, "walls", f"alignment_{a.material}.png")
+            pic = S.frame_image(C, S.geometry(C, meta.get("wall_rect")), meta, C.get("material_names", {}).get(a.material, a.material))
+        else:
+            pic = S.outline(C, S.geometry(C), C.get("layouts", {}).get(a.layout, [a.layout]))
+        cv2.imwrite(tmp, cv2.cvtColor(pic, cv2.COLOR_RGB2BGR))
         proj.put(tmp)
-        w = QLabel(f"Mounting outline for wall layout {a.layout} is on the projector.\nClose this window to end.")
+        w = QLabel(f"Alignment frame for {a.material or 'wall layout ' + a.layout} is on the projector.\nClose this window to end.")
         w.setStyleSheet(DARK); w.setAlignment(Qt.AlignCenter); w.resize(620, 200)
         w.setAttribute(Qt.WA_DeleteOnClose); w.destroyed.connect(app.quit); w.show()
         app._keep = w

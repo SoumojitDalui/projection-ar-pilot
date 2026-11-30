@@ -39,9 +39,11 @@ def ints(*v):
     return tuple(int(round(x)) for x in v)
 
 
-def geometry(C):
-    """Rectangles in projector pixels. Regions per panel: its cells (row-major), then its strip."""
-    x0, y0, x1, y1 = C["wall_rect"]
+def geometry(C, wall_rect=None):
+    """Rectangles in projector pixels. Regions per panel: its cells (row-major), then its strip.
+    wall_rect: the place of THIS material as measured from its capture (study_place.py; kept in the
+    wall model). Without it: the config's wall_rect."""
+    x0, y0, x1, y1 = wall_rect or C["wall_rect"]
     R, K, g = C["rows"], C["cols"], C["panel_gap"]
     pw, ph = (x1 - x0 - g * (K - 1)) / K, (y1 - y0 - g * (R - 1)) / R
     cr, ck = C["cells"]
@@ -246,7 +248,31 @@ def outline(C, geo, names):
         cv2.putText(img, f"{p + 1}: {names[p]}", (x0 + 10, y0 + 22), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
     x0, y0, x1, y1 = geo["legend"]
     cv2.rectangle(img, (x0 - 30, y0 - 12), (x1 + 30, y1 + 12), (255, 255, 255), 2)
-    cv2.putText(img, "global legend: white band", (x0, y0 + 30), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    cv2.putText(img, "global legend: bare wall", (x0, y0 + 30), FONT, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    return img
+
+
+def frame_image(C, geo, meta, title):
+    """Alignment frame for ONE material (one material at a time): white lines where the piece's edges
+    were when it was captured (wall model "piece_outline"). Put the piece back so that its edges lie
+    on the lines; no new capture is needed then. Also, faint: the heat-map area and the legend's place.
+    A wall model without an outline (a stand-in) gets the heat-map area only."""
+    Wp, Hp = C["projector"]
+    img = np.zeros((Hp, Wp, 3), np.uint8)
+    pan = geo["panels"][0]
+    x0, y0, x1, y1 = pan["rect"]
+    cv2.rectangle(img, (x0, y0), (x1 - 1, y1 - 1), (60, 60, 60), 1)
+    lx0, ly0, lx1, ly1 = geo["legend"]
+    cv2.rectangle(img, (lx0, ly0), (lx1 - 1, ly1 - 1), (60, 60, 60), 1)
+    cv2.putText(img, "legend: keep this wall free", (lx0 + 12, (ly0 + ly1) // 2 + 6), FONT, 0.6, (110, 110, 110), 1, cv2.LINE_AA)
+    segs = meta.get("piece_outline") or []
+    for ax, ay, bx, by in segs:
+        cv2.line(img, (int(round(ax)), int(round(ay))), (int(round(bx)), int(round(by))), (255, 255, 255), 3, cv2.LINE_AA)
+    lines = [str(title).upper(), "edges on the white lines" if segs else "heat-map area (no measured edges for this material)"]
+    for i, t in enumerate(lines):
+        s = 1.6 if i == 0 else 0.9
+        (tw, th), _ = cv2.getTextSize(t, FONT, s, 2)
+        cv2.putText(img, t, ((x0 + x1 - tw) // 2, (y0 + y1) // 2 + (0 if i == 0 else 60)), FONT, s, (150, 150, 150), 2, cv2.LINE_AA)
     return img
 
 

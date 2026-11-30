@@ -8,3 +8,4 @@ human_study/sheet/
 human_study/walls/*.npz.*.npz
 human_study/walls/alignment_*.png
 human_study/start_stdout.txt
+human_study/test_stdout.txt

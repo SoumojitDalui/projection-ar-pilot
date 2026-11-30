@@ -139,8 +139,14 @@ def main():
     # E1 is the common scale. If it cannot be used and the legend strip's range is sent instead
     # (materials clip), that is another encoding and is logged as E0, never as E1 (plan of 29 Nov).
     e0 = bool(a.single) and not e1_text.startswith("common")
+    geos = {k: S.geometry(C, w.meta.get("wall_rect")) for k, w in walls.items()}     # a material's own measured place, if it has one
+    if a.single:                                          # alignment frame per material: shown while it is put up
+        os.makedirs(os.path.join(out, "align"), exist_ok=True)
+        for k, w in walls.items():
+            save(os.path.join(out, "align", f"{k}.png"), S.frame_image(C, geos[k], w.meta, C.get("material_names", {}).get(k, k)))
     for t in T:
         W = walls[t["layout"]]
+        geo = geos[t["layout"]]
         names = W.meta["materials"]
         span = C.get("pattern_ranges", {}).get(t.get("pattern", "full"))
         if span and not (span[0] <= t["value"] <= span[1] and (t["task"] != "compare" or span[0] <= t["value2"] <= span[1])):
@@ -172,12 +178,12 @@ def main():
             t["correct"] = "EQUAL" if t["value"] == t["value2"] else ("LEFT" if t["value"] > t["value2"] else "RIGHT")
         tab, _ = W.table(t["carrier"], t["encoding"])
         for sfx2, (p, j) in zip(("", "2"), targets):
-            reg = p * per + j
-            rgb = tab[reg, vals[p][j]]
+            ir = p * per + j                                  # region index (not "reg": that is the participant list's path)
+            rgb = tab[ir, vals[p][j]]
             t["material" + sfx2] = names[p]
             t["material_class" + sfx2] = C["material_class"].get(names[p], "")
             t["sent_rgb" + sfx2] = " ".join(str(int(x)) for x in rgb)
-            t["predicted_L" + sfx2] = round(float(W.lab(rgb, reg)[0, 0]), 2)
+            t["predicted_L" + sfx2] = round(float(W.lab(rgb, ir)[0, 0]), 2)
         t["stimulus"] = f"stim/{t['trial']:03d}.png"
         t["wall_kind"], t["lighting"] = W.meta["kind"], W.meta.get("lighting", C["lighting"])
         ck = C["cells"][1]
@@ -190,7 +196,7 @@ def main():
         rows.append([t.get(c, "") for c in COLS])
     csv.writer(open(os.path.join(out, "trials.csv"), "w", newline="")).writerows([COLS] + rows)
     open(os.path.join(HERE, "sessions", "last_session.txt"), "w").write(os.path.abspath(out))
-    if code and not a.virtual:
+    if code and not a.virtual and not code.upper().startswith("TEST"):      # a TEST code is a trial run, not a participant
         import datetime
         new = not os.path.exists(reg)
         with open(reg, "a", newline="") as f:
@@ -213,6 +219,7 @@ def main():
     shown = [(m, walls[m]) for m in C["materials"]] if a.single else [("", walls[a.layout])]
     mark = [(0, 8)] if a.single else [(2, 5)]
     for tag, W in shown:
+        geo = S.geometry(C, W.meta.get("wall_rect"))
         for carrier in C["carriers"]:
             for enc in ("E1", "E2"):
                 for ref in (("RK",) if a.single else ("R0", "R2", "RK")):
@@ -220,7 +227,9 @@ def main():
                     if not a.single:
                         save(os.path.join(out, "examples", f"{name}_projector.png"), S.render(C, geo, W, carrier, enc, ref, vals, mark))
                     save(os.path.join(out, "examples", f"{name}_preview.png"), S.render(C, geo, W, carrier, enc, ref, vals, mark, view=True))
-    save(os.path.join(out, "examples", "alignment.png"), S.outline(C, geo, W.meta["materials"]))
+    for tag, W in shown:                                  # where each piece goes (its own measured place)
+        save(os.path.join(out, "examples", f"alignment_{tag}.png" if tag else "alignment.png"),
+             S.outline(C, S.geometry(C, W.meta.get("wall_rect")), W.meta["materials"]))
     report(C, walls, out)
     if e1_text:
         extra = [f"\nE1 grey scale used in this session: {e1_text}."]
