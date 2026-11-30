@@ -39,7 +39,7 @@
  "practice": 3,
  "target_cell": "nearest",
 
- "colour_block": {"questions": 12, "encoding": "E2", "default": true},
+ "colour_block": {"questions": 12, "per_material": 3, "encoding": "E2", "default": true},
  "compare": {"differences": [0, 5, 10, 20], "pairs_per_condition": 3, "mean_band": [30, 70], "practice_differences": [30, 15]},
  "references": ["R0", "R2", "RK"],
  "targets_per_condition": 3,

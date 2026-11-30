@@ -52,13 +52,14 @@ Keys while running: **Space** starts a part, **Enter** sends an answer, **Esc** 
 ## The session
 
 Grey heat maps on every material: six materials, 14 questions each, 84 in all, plus 3 practice
-questions. The session ends with a colour part of 12 questions. That is 99 questions.
+questions. Each material's turn ends with 3 colour questions, 18 in all. That is 105 questions.
 
 | Part | What is on the wall | Questions |
 |---|---|---|
 | 1 | Global legend only (R0) | 6 |
 | 2 | Global legend plus a local reference on the material: its 0 and 100 (R2) or a full local legend (RK) | 6 |
 | 3 | Global legend only again (R0 repeat) | 2 |
+| 4 | Colour: Viridis heat map, global legend only | 3 |
 
 - **Two encodings.** E1 uses one lightness scale for every material, over the range that all
   materials can show. E2 uses each material's own range from its darkest to its brightest level.
@@ -67,8 +68,8 @@ questions. The session ends with a colour part of 12 questions. That is 99 quest
   (40 to 65), one high (70 to 92). The same values are used on every material and in parts 1
   and 2, so answers can be compared value by value. Part 3 repeats one of them per encoding.
 - **Longer version.** `"targets_per_band": 2` and `"repeat_per_encoding": 2` in
-  `study_config_single.json` give two values per band: 28 questions per material, 168 grey
-  questions, 183 in all.
+  `study_config_single.json` give two values per band: 28 grey questions per material, 168 grey
+  questions, 189 in all.
 - **Patterns.** Every question has a new smooth pattern. The marked cell is the cell whose value
   in that pattern is already closest to the target, so it fits its neighbours. Half of the
   patterns span the whole scale; half are squeezed into 15 to 85, so that no cell shows the ends
@@ -87,12 +88,13 @@ questions. The session ends with a colour part of 12 questions. That is 99 quest
 The order of the materials rotates with the participant number. `allocation()` in
 `study_core.py` holds these rules; the session's `design_report.md` lists them for the participant.
 
-### The colour part and one option
+### The colour questions and one option
 
-- **Colour part (last part of the session).** 12 questions with the Viridis colour map and the
-  global legend, on the material that is up last. The colour map is sent unchanged. Its rows carry
-  the part name `optional_colour`, so they stay apart from the grey questions.
-  `--no-colour-block` leaves it out.
+- **Colour (last part of every material's turn).** 3 questions with the Viridis colour map and the
+  global legend: one low, one middle and one high value, the same three values on every material.
+  The colour map is sent unchanged. Their rows carry the part name `colour`, so they stay apart
+  from the grey questions. `--no-colour-block` leaves them out. `"per_material": 0` in the config's
+  `colour_block` gives the earlier version: one block of 12 on the last material.
 - **`--with-comparisons`** (off by default) adds a development test after every material: two
   cells are marked and the participant picks the one with the higher value.
 
@@ -119,12 +121,13 @@ study code, question and part number, material and its place in the order, encod
 true value, answer, signed and absolute error, response time, row and column of the marked cell,
 pattern seed, the calibration the image was computed from, and an incident flag.
 
-`start_participant.bat` draws an anonymous study code (three consonants and three digits, at
-random) and shows it on the starting page. Answers are stored under the code only. The
+`start_study.bat` is the main start file, for a real participant. It draws an anonymous study
+code (three consonants and three digits, at random) and shows it on the starting page. Answers are stored under the code only. The
 `sessions` folder is ignored by git, so answers stay on the computer that ran the study.
 
-`start_test.bat` starts a trial run under the code TEST-001. It takes no participant number and
-is left out when the answers are gathered.
+`start_test.bat` is the test start file. It starts a trial run under the code TEST-001, takes no
+participant number and is left out when the answers are gathered. Without a projector as second
+display it shows the heat map in a window.
 
 ## Files
 
@@ -138,7 +141,8 @@ is left out when the answers are gathered.
 | `human_study/study_config_single.json` | All settings of the pilot |
 | `human_study/study_config.json` | Settings of the first design (six materials on one wall), kept for reference |
 | `human_study/walls/` | Wall models: what the camera sees for any projector colour, per cell |
-| `human_study/*.bat` | Start files for the lab PC (Windows, fixed Python path) |
+| `human_study/start_study.bat`, `start_test.bat` | The two start files (Windows). They use the lab PC's Python if it is there, otherwise `python` |
+| `human_study/*.bat` (others) | Helpers for the lab PC (Windows, fixed Python path) |
 
 ### Wall models
 
@@ -173,8 +177,8 @@ The plan leaves these open. They are set in `study_config_single.json` and can b
 
 - The reduced pattern range is 15 to 85. If the target lies outside, the range is widened just
   enough to hold it.
-- The colour part uses the unchanged Viridis map and runs on the last material of the session.
-  The order of materials rotates, so different participants do it on different materials.
+- The colour questions use the unchanged Viridis map. Every participant answers them on all six
+  materials, so colour can be compared across materials within a person.
 - Each of the six target values is asked 14 times in a session (six materials, parts 1 and 2,
   plus repeats). People may start to recognise them.
 - If the common lightness range is too narrow to use, the builder sends the legend area's own

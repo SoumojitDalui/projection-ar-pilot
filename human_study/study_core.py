@@ -499,10 +499,15 @@ def trials_single_revised(C, pid):
     per encoding, in new patterns; over six materials every value is repeated twice.
     Half of the patterns span the whole scale (a cell at 0 and a cell at 100), half are squeezed
     into the config's "pattern_ranges" "reduced" span (no cell at the ends of the scale).
-    Three practice questions come first (no feedback). Options, both off unless the builder is
-    asked for them: "with_comparisons" (development test: two cells on the same material, which
-    is higher) after part 3 of every material; "with_colour_block" (12 Viridis questions with the
-    global legend on the last material). Their answers carry their own phase names."""
+    Three practice questions come first (no feedback). Options: "with_comparisons" (development
+    test: two cells on the same material, which is higher) after part 3 of every material;
+    "with_colour_block": Viridis questions with the global legend. Config "colour_block"
+    "per_material": n > 0 puts n of them at the end of EVERY material's turn (phase "colour"; one
+    value per band, the same values on every material, so colour can be compared across materials
+    within a person; 30 Nov); 0 puts "questions" of them on the last material only (phase
+    "optional_colour", the version of 29 Nov). Their answers carry their own phase names, and their
+    values, cells and patterns come from their own random stream: the grey questions are the same
+    with and without them."""
     rng = np.random.default_rng(7000 + pid)
     rng2 = np.random.default_rng(9000 + pid)                     # options: own stream, the core stays the same
     al = allocation(C, pid)
@@ -516,6 +521,10 @@ def trials_single_revised(C, pid):
         values[e] = [int(per_band[j][i]) for i in range(nb) for j in range(len(bands))]
     nv = len(values["E1"])
     spans = list(C["pattern_ranges"])                            # e.g. ["full", "reduced"]
+    col = C.get("colour_block") if C.get("with_colour_block") else None
+    ncol = int(col.get("per_material", 0)) if col else 0
+    # colour on every material: one value per band (low, middle, high, low, ...), the same on all materials
+    cvals = [int(rng2.integers(bands[i % len(bands)][0], bands[i % len(bands)][1] + 1)) for i in range(ncol)]
     out, block = [], 0
     for v in rng.integers(15, 86, C["practice"]):
         out.append(dict(block=0, phase="practice", practice=1, layout=mats[0], carrier="grey", encoding=encs[0], reference="R0",
@@ -553,8 +562,12 @@ def trials_single_revised(C, pid):
             for it, side in zip(uneq, sides):
                 it["want"] = side
             out += [dict(block=block, phase="compare", practice=0, task="compare", layout=m, reference="R0", **it) for it in part]
-    col = C.get("colour_block") if C.get("with_colour_block") else None
-    if col:
+        if ncol:                                                 # colour, while this material is still up
+            block += 1
+            items = [dict(carrier="colour", encoding=col["encoding"], value=v, pattern=spans[(k + im) % len(spans)]) for k, v in enumerate(cvals)]
+            rng2.shuffle(items)
+            out += [dict(block=block, phase="colour", practice=0, layout=m, reference="R0", **it) for it in items]
+    if col and not ncol:
         block += 1
         n = col["questions"]
         vs = [int(rng2.integers(bands[i % len(bands)][0], bands[i % len(bands)][1] + 1)) for i in range(n)]
@@ -564,7 +577,8 @@ def trials_single_revised(C, pid):
     order = {m: i + 1 for i, m in enumerate(mats)}
     for i, t in enumerate(out):
         t.setdefault("task", "estimate")
-        t.update(trial=i + 1, panel=0, cell=int(rng.integers(ncell)), seed=int(rng.integers(1_000_000_000)),
+        r = rng2 if t["phase"] in ("colour", "optional_colour") else rng     # colour: its own stream
+        t.update(trial=i + 1, panel=0, cell=int(r.integers(ncell)), seed=int(r.integers(1_000_000_000)),
                  material_order=order[t["layout"]])
         if t["task"] == "compare":
             t.update(panel2=0, cell2=0)                           # the two cells are placed when the session is built

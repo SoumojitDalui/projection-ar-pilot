@@ -34,6 +34,7 @@ PHASE_TEXT = {
     "white_control": "Estimate the marked cell.\nOne legend at the bottom of the wall.",
     "mini": "Estimate the marked cell.\nUse the legend at the bottom.",
     "compare": "Two cells are marked.\nWhich one shows the higher value?\nPress the LEFT or RIGHT arrow key.",
+    "colour": "Now in colour.\nEstimate the marked cell.\nUse the colour legend at the bottom.",
     "optional_colour": "Last part, in colour.\nEstimate the marked cell.\nUse the colour legend at the bottom.",
     "practice_compare": "A second kind of question. Practice.\n\nTwo cells are marked.\nWhich one shows the higher value?\nPress the LEFT or RIGHT arrow key.",
 }

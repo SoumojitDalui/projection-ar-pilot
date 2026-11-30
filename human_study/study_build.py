@@ -2,7 +2,8 @@
 
     python human_study\\study_build.py --single --participant 1 [--virtual] [--materials white blue red green]
         the pilot: one material at a time (study_config_single.json, walls\\wall_M_<material>[_virtual].npz)
-        the session ends with 12 Viridis questions (config "colour_block"); --no-colour-block leaves them out
+        every material's turn ends with 3 Viridis questions (config "colour_block" "per_material"; 0 = one block of
+        12 on the last material); --no-colour-block leaves colour out
         --with-comparisons  add the development test "which of two marked cells is higher"
     python human_study\\study_build.py --participant 1 --layout A [--virtual] [--out human_study\\sessions\\P01]
         the first design: six materials on one wall (study_config.json)
@@ -242,7 +243,7 @@ def main():
                       "- Order of materials: " + ", ".join(names.get(m, m) for m in alloc["materials"]),
                       "- Local reference: " + "; ".join(f"{names.get(m, m)} {r}" for m, r in alloc["local_reference"].items()),
                       "- Order of encodings in every part: " + " then ".join(alloc["encodings"]),
-                      f"- Options: colour block {'yes' if C['with_colour_block'] else 'no'}, comparisons {'yes' if C['with_comparisons'] else 'no'}"]
+                      f"- Options: colour {('%d questions on every material' % C['colour_block'].get('per_material', 0) if C['colour_block'].get('per_material') else 'block on the last material') if C['with_colour_block'] else 'no'}, comparisons {'yes' if C['with_comparisons'] else 'no'}"]
         open(os.path.join(out, "design_report.md"), "a", encoding="utf-8").write("\n".join(extra) + "\n")
     n = lambda f: sum(f(t) for t in T)
     print(f"session {out}: {len(T)} trials ({n(lambda t: t['task'] == 'estimate' and not t['practice'])} estimates, "
