@@ -29,6 +29,7 @@
  "material_class": {"white": "easy", "canvas": "easy", "pine": "medium", "blue": "medium",
                     "red": "hard", "green": "hard"},
  "local_reference_groups": [["white", "pine", "red"], ["canvas", "blue", "green"]],
+ "local_reference_design": "both",
  "virtual_white": "white",
  "virtual_materials": {"pine": ["white", -0.3], "canvas": ["white", -0.06]},
 

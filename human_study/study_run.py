@@ -31,6 +31,9 @@ PHASE_TEXT = {
     "R2": "Estimate the marked cell.\nEach material now also shows its own 0 and 100.",
     "RK": "Estimate the marked cell.\nEach material now also shows its own full legend.",
     "R0_repeat": "Estimate the marked cell.\nAgain only the one legend at the bottom.",
+    # the second local reference of a material (both R2 and RK on every material, 4 Dec)
+    "R2_second": "Estimate the marked cell.\nThe material now shows only its own 0 and 100.",
+    "RK_second": "Estimate the marked cell.\nThe material now shows its own full legend.",
     "white_control": "Estimate the marked cell.\nOne legend at the bottom of the wall.",
     "mini": "Estimate the marked cell.\nUse the legend at the bottom.",
     "compare": "Two cells are marked.\nWhich one shows the higher value?\nPress the LEFT or RIGHT arrow key.",
@@ -97,7 +100,7 @@ class Runner(QWidget):
         self.log = csv.writer(self.logf)
         self.log.writerow(self.cols + LOG); self.logf.flush()
         # steps: a message before every block, then its trials
-        self.steps, last, wall = [], None, None
+        self.steps, last, wall, before = [], None, None, None
         todo = [t for t in trials if t["trial"] not in done]
         blocks = sorted({int(t["block"]) for t in trials})
         one = "one material" in str(self.meta.get("layout", ""))          # one poster in view at a time
@@ -119,8 +122,9 @@ class Runner(QWidget):
                 elif wall is not None and t["layout"] != wall:
                     swap = ("EXPERIMENTER: change the wall to the ALL-WHITE wall.\n\n" if t["layout"] == "W"
                             else f"EXPERIMENTER: put the material wall back (layout {t['layout']}).\n\n")
-                wall = t["layout"]
-                phase = PHASE_TEXT[t['phase']].replace('at the bottom', 'at the ' + self.where)
+                second = t["phase"] in ("R2", "RK") and before in (("R2", t["layout"]), ("RK", t["layout"]))
+                wall, before = t["layout"], (t["phase"], t["layout"])
+                phase = PHASE_TEXT[t['phase'] + ("_second" if second else "")].replace('at the bottom', 'at the ' + self.where)
                 if one:
                     phase = phase.replace("Each material now", "The material now")
                 self.steps.append(("message", f"{swap}Part {blocks.index(int(t['block'])) + 1} of {len(blocks)}  ({kind})\n\n"

@@ -22,6 +22,8 @@ of the projection.
   material and the legend is on the wall. With the earlier, larger rectangles one session image
   per material was also projected and photographed.
 - A calibration with the room lights on is planned. The wall models here are from the dark room.
+- Since 4 December every material is shown with both local references (R2 and RK), one after
+  the other. Before, each material had one of the two.
 - No person has run a full session yet.
 - Nothing here is a result. No participant data is in this repository.
 
@@ -66,7 +68,7 @@ The pilot is in the folder `D:\projection_ar\soumojit_tests\color_shift\human_st
 - The answers of a test run are in `human_study\sessions\TEST-001\`, one file per run, named with
   its time.
 - `start_test.bat --materials white blue` (from a command window in that folder) gives a short run
-  on two materials: 65 questions. Its grey scale differs from the full session's, because E1 then
+  on two materials: 89 questions. Its grey scale differs from the full session's, because E1 then
   covers only the range of those two materials.
 - `run_align_single.bat red` shows one material's alignment lines without starting a session.
   Close its small window on the monitor to end it.
@@ -81,25 +83,30 @@ The folder on the lab PC also holds the calibration tools, which are not in this
 
 ## The session
 
-Grey heat maps on every material: six materials, 28 questions each, 168 in all, plus 3 practice
-questions. Each material's turn ends with 3 colour questions, 18 in all. That is 189 questions.
+Grey heat maps on every material: six materials, 40 questions each, 240 in all, plus 3 practice
+questions. Each material's turn ends with 3 colour questions, 18 in all. That is 261 questions.
 
 | Part | What is on the wall | Questions |
 |---|---|---|
 | 1 | Global legend only (R0) | 12 |
-| 2 | Global legend plus a local reference on the material: its 0 and 100 (R2) or a full local legend (RK) | 12 |
-| 3 | Global legend only again (R0 repeat) | 4 |
-| 4 | Colour: Viridis heat map, global legend only | 3 |
+| 2 | Global legend plus one local reference on the material: its 0 and 100 (R2) or a full local legend (RK) | 12 |
+| 3 | Global legend plus the other local reference | 12 |
+| 4 | Global legend only again (R0 repeat) | 4 |
+| 5 | Colour: Viridis heat map, global legend only | 3 |
+
+Every material is shown with both local references, so R2 and RK can be compared on the same
+material within one person. `"local_reference_design": "split"` in `study_config_single.json`
+gives the version before 4 December: one local reference per material, 189 questions.
 
 - **Two encodings.** E1 uses one lightness scale for every material, over the range that all
   materials can show. E2 uses each material's own range from its darkest to its brightest level.
-  Parts 1 and 2 have six questions per encoding. The two encodings come one after the other.
+  Parts 1 to 3 have six questions per encoding. The two encodings come one after the other.
 - **Target values.** Per encoding there are six target values: two low (10 to 35), two middle
   (40 to 65), two high (70 to 92). The same values are used on every material and in parts 1
-  and 2, so answers can be compared value by value. Part 3 repeats two of them per encoding.
+  to 3, so answers can be compared value by value. Part 4 repeats two of them per encoding.
 - **Shorter version.** `"targets_per_band": 1` and `"repeat_per_encoding": 1` in
-  `study_config_single.json` give one value per band: 14 grey questions per material, 84 grey
-  questions, 105 in all. Whether the session is cut is decided after a timed run with a person.
+  `study_config_single.json` give one value per band: 20 grey questions per material, 120 grey
+  questions, 141 in all. Whether the session is cut is decided after a timed run with a person.
 - **Patterns.** Every question has a new smooth pattern. The marked cell is the cell whose value
   in that pattern is already closest to the target, so it fits its neighbours. Half of the
   patterns span the whole scale; half are squeezed into 15 to 85, so that no cell shows the ends
@@ -108,12 +115,14 @@ questions. Each material's turn ends with 3 colour questions, 18 in all. That is
 
 ### Who gets what
 
-| Participants | R2 (0 and 100) | RK (full legend) | Encoding order |
+| Participants | R2 first, then RK | RK first, then R2 | Encoding order |
 |---|---|---|---|
 | 1, 5 | white poster, pine, red | canvas, blue, green | E1 then E2 |
 | 2, 6 | canvas, blue, green | white poster, pine, red | E2 then E1 |
 | 3, 7 | white poster, pine, red | canvas, blue, green | E2 then E1 |
 | 4, 8 | canvas, blue, green | white poster, pine, red | E1 then E2 |
+
+Over eight participants every material has R2 first four times and RK first four times.
 
 The order of the materials rotates with the participant number. `allocation()` in
 `study_core.py` holds these rules; the session's `design_report.md` lists them for the participant.
@@ -213,7 +222,7 @@ The plan leaves these open. They are set in `study_config_single.json` and can b
   enough to hold it.
 - The colour questions use the unchanged Viridis map. Every participant answers them on all six
   materials, so colour can be compared across materials within a person.
-- Each of the twelve target values is asked 14 times in a session (six materials, parts 1 and 2,
+- Each of the twelve target values is asked 20 times in a session (six materials, parts 1 to 3,
   plus repeats). People may start to recognise them.
 - If the common lightness range is too narrow to use, the builder sends the legend area's own
   range instead and materials clip. Those rows are labelled E0, not E1.

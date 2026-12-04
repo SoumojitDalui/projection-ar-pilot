@@ -86,6 +86,8 @@ class Wall:
         # white poster was already projector grey 74 of 255). Floor = the darkest black of the
         # wall (dark room: every black equals it; room lights: slightly above it).
         self.ped = self.cm["LAT"][0, 0, 0].min(0) if C.get("subtract_camera_floor", True) else np.zeros(3)
+        if C.get("camera_floor") is not None:               # room lights on: no black on the wall is the camera's floor;
+            self.ped = np.asarray(C["camera_floor"], float)  # take the floor measured in the dark (the dark models' black)
         self.Y = float(((self.cm["LAT"][-1, -1, -1, self.leg] - self.ped) @ M._M_RGB2XYZ.T)[1])
         g = np.repeat(np.arange(256.0), 3).reshape(-1, 3)
         self.L = np.maximum.accumulate(np.stack([self.lab(g, r)[:, 0] for r in range(self.n)]), axis=1)
@@ -468,11 +470,16 @@ def trials_single_all_refs(C, pid):
 # ---------------------------------------------------------------- revised pilot (plan of 29 Nov)
 
 def allocation(C, pid):
-    """Who gets what (plan of 29 Nov, section 7). Returns the material order, the local reference
-    of every material and the order of the encodings for participant number pid.
-      local reference: one group of materials (one easy, one medium, one hard) gets R2, the other
-                       group RK; odd numbers get the config's first group as R2, even numbers the
-                       second (so the assignment is reversed from one participant to the next);
+    """Who gets what (plan of 29 Nov, section 7; local references changed on 4 Dec). Returns the
+    material order, the local references of every material (a list, in the order they are shown)
+    and the order of the encodings for participant number pid.
+      local reference: config "local_reference_design"
+                       "both" (since 4 Dec): EVERY material gets R2 and RK, one after the
+                       other, so the two can be compared on the same material within a person. The
+                       config's first group of materials (one easy, one medium, one hard) gets R2
+                       first, the second group RK first, for odd numbers; even numbers the reverse.
+                       "split" (plan of 29 Nov; also if the key is missing): the first group gets
+                       R2 only and the second RK only for odd numbers; even numbers the reverse.
       encoding order:  E1 first for numbers 1, 4, 5, 8, ...; E2 first for 2, 3, 6, 7, ...
                        (balanced independently of the reference assignment);
       material order:  the config's order, rotated by the participant number."""
@@ -480,23 +487,26 @@ def allocation(C, pid):
     k = pid % len(mats)
     mats = mats[k:] + mats[:k]
     a, b = C["local_reference_groups"]
-    r2 = set(a if pid % 2 == 1 else b)
-    local = {m: ("R2" if m in r2 else "RK") for m in mats}
+    r2 = set(a if pid % 2 == 1 else b)                           # R2 (first) for these materials
+    both = C.get("local_reference_design", "split") == "both"
+    local = {m: ((["R2", "RK"] if m in r2 else ["RK", "R2"]) if both else (["R2"] if m in r2 else ["RK"])) for m in mats}
     encs = ["E1", "E2"] if pid % 4 in (1, 0) else ["E2", "E1"]
     return dict(materials=mats, local_reference=local, encodings=encs)
 
 
 def trials_single_revised(C, pid):
     """The pilot session (plan of 29 Nov). One material in view at a time, grey heat maps only.
-    Per material three parts:
+    Per material (config "local_reference_design": "both", since 4 Dec):
       1  R0         global legend only                         12 questions
-      2  R2 or RK   plus the material's local reference        12 questions   (see allocation)
-      3  R0_repeat  global legend only again                    4 questions
-    In parts 1 and 2: six questions per encoding (E1, E2), two values from each band of the config's
+      2  R2 or RK   plus one local reference on the material   12 questions   (order: see allocation)
+      3  RK or R2   plus the other local reference             12 questions
+      4  R0_repeat  global legend only again                    4 questions
+    With "split" (plan of 29 Nov) part 3 is left out: each material has one local reference only.
+    In parts 1 to 3: six questions per encoding (E1, E2), two values from each band of the config's
     "value_bands" (low, middle, high). The encodings come one after the other, in the participant's
-    order. The SAME target values are used on every material and in both parts (one set per
-    encoding), so answers can be compared value by value. Part 3 repeats two of the part-1 values
-    per encoding, in new patterns; over six materials every value is repeated twice.
+    order. The SAME target values are used on every material and in all of these parts (one set per
+    encoding), so answers can be compared value by value. The last part repeats two of the part-1
+    values per encoding, in new patterns; over six materials every value is repeated twice.
     Half of the patterns span the whole scale (a cell at 0 and a cell at 100), half are squeezed
     into the config's "pattern_ranges" "reduced" span (no cell at the ends of the scale).
     Three practice questions come first (no feedback). Options: "with_comparisons" (development
@@ -530,14 +540,15 @@ def trials_single_revised(C, pid):
         out.append(dict(block=0, phase="practice", practice=1, layout=mats[0], carrier="grey", encoding=encs[0], reference="R0",
                         value=int(v), pattern="full"))
     for im, m in enumerate(mats):
-        parts = [("R0", "R0", list(range(nv))), (al["local_reference"][m], al["local_reference"][m], list(range(nv))),
-                 ("R0_repeat", "R0", [(im + 2 * j) % nv for j in range(C["repeat_per_encoding"])])]
+        parts = ([("R0", "R0", list(range(nv)))] + [(r, r, list(range(nv))) for r in al["local_reference"][m]]
+                 + [("R0_repeat", "R0", [(im + 2 * j) % nv for j in range(C["repeat_per_encoding"])])])
         for ip, (phase, ref, idx) in enumerate(parts):
             block += 1
             for e in encs:
-                # a value gets the whole-scale pattern in one of parts 1 and 2 and the reduced one in the other
+                # a value's pattern alternates from part to part: whole scale in one, reduced in the next
+                # (so with both local references a value has one kind of pattern under R2 and the other under RK)
                 items = [dict(carrier="grey", encoding=e, value=values[e][i],
-                              pattern=spans[((k if ip == 2 else i + ip) + im) % len(spans)]) for k, i in enumerate(idx)]
+                              pattern=spans[((k if phase == "R0_repeat" else i + ip) + im) % len(spans)]) for k, i in enumerate(idx)]
                 rng.shuffle(items)
                 out += [dict(block=block, phase=phase, practice=0, layout=m, reference=ref, **it) for it in items]
         cmp_cfg = C.get("compare") if C.get("with_comparisons") else None

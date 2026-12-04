@@ -241,7 +241,7 @@ def main():
             names = C.get("material_names", {})
             extra += ["", f"## Participant {a.participant}", "",
                       "- Order of materials: " + ", ".join(names.get(m, m) for m in alloc["materials"]),
-                      "- Local reference: " + "; ".join(f"{names.get(m, m)} {r}" for m, r in alloc["local_reference"].items()),
+                      "- Local reference: " + "; ".join(f"{names.get(m, m)} {' then '.join(r)}" for m, r in alloc["local_reference"].items()),
                       "- Order of encodings in every part: " + " then ".join(alloc["encodings"]),
                       f"- Options: colour {('%d questions on every material' % C['colour_block'].get('per_material', 0) if C['colour_block'].get('per_material') else 'block on the last material') if C['with_colour_block'] else 'no'}, comparisons {'yes' if C['with_comparisons'] else 'no'}"]
         open(os.path.join(out, "design_report.md"), "a", encoding="utf-8").write("\n".join(extra) + "\n")
