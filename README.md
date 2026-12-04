@@ -52,6 +52,33 @@ python human_study/study_run.py --session human_study/sessions/P01 --windowed
 Keys while running: **Space** starts a part, **Enter** sends an answer, **Esc** pauses
 (then **Q** quits, any other key continues), **F8** marks an incident.
 
+## Running it on the lab PC
+
+The pilot is in the folder `D:\projection_ar\soumojit_tests\color_shift\human_study\` on the lab PC.
+
+1. The PC must be logged in, with the projector switched on as the second display. Room dark.
+2. Open that folder and double-click `start_test.bat`.
+3. After about a minute the heat map appears on the projector and the questions open on the monitor.
+4. Follow the screen. When it asks for a material, put the piece up so that its edges lie on the
+   white lines, then press Space.
+5. Type a value from 0 to 100 and press Enter. Esc pauses; then Q quits, any other key continues.
+
+- The answers of a test run are in `human_study\sessions\TEST-001\`, one file per run, named with
+  its time.
+- `start_test.bat --materials white blue` (from a command window in that folder) gives a short run
+  on two materials: 65 questions. Its grey scale differs from the full session's, because E1 then
+  covers only the range of those two materials.
+- `run_align_single.bat red` shows one material's alignment lines without starting a session.
+  Close its small window on the monitor to end it.
+- For trying things out, use `start_test.bat` only. `start_study.bat` is for a real participant:
+  it takes the next participant number.
+- The same folder holds the lab's calibration start files (names starting with `calibrate_`,
+  `capture_`, `screen_`). Leave them alone: they use the shared camera and replace the wall models.
+
+Where to start reading the code: `study_config_single.json` (every setting), then
+`study_core.py` (layout, encodings, list of questions), `study_build.py` and `study_run.py`.
+The folder on the lab PC also holds the calibration tools, which are not in this repository.
+
 ## The session
 
 Grey heat maps on every material: six materials, 28 questions each, 168 in all, plus 3 practice
